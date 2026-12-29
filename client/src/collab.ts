@@ -86,7 +86,19 @@ function loadUser (): User {
   return user
 }
 
-export const me = loadUser()
+export let me = loadUser()
+export const MAX_NAME = 24
+
+/** Change the display name, remember it in this browser and tell everyone else. */
+export function setUserName (name: string): string {
+  const clean = name.trim().slice(0, MAX_NAME)
+  if (!clean) return me.name
+  me = { ...me, name: clean }
+  try { localStorage.setItem('syncboard-user', JSON.stringify(me)) } catch { /* ignore */ }
+  provider.awareness.setLocalStateField('user', me)
+  return clean
+}
+
 provider.awareness.setLocalStateField('user', me)
 provider.awareness.setLocalStateField('editing', null)
 
@@ -112,6 +124,7 @@ export function useCards (): Card[] {
   useEffect(() => {
     const bump = () => setVersion((v) => v + 1)
     doc.on('update', bump)
+    bump() // catch changes made before we subscribed
     return () => doc.off('update', bump)
   }, [])
   return readCards()
@@ -136,6 +149,7 @@ export function usePeers (): Peer[] {
   useEffect(() => {
     const update = () => setPeers(readPeers())
     provider.awareness.on('change', update)
+    update()
     return () => provider.awareness.off('change', update)
   }, [])
   return peers
@@ -146,6 +160,7 @@ export function useStatus (): Status {
   useEffect(() => {
     const update = (event: { status: Status }) => setStatus(event.status)
     provider.on('status', update)
+    if (provider.wsconnected) setStatus('connected') // may have connected already
     return () => provider.off('status', update)
   }, [])
   return status

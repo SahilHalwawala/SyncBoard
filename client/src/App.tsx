@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import {
-  COLUMNS, room, provider, undoManager, me,
+  COLUMNS, MAX_NAME, room, provider, undoManager, me, setUserName,
   useCards, usePeers, useStatus, useUndoState,
   addCard, moveCard, deleteCard, applyTextChange, setEditing,
   type Card, type ColumnId, type Peer
@@ -15,6 +15,9 @@ export default function App () {
   const [offline, setOffline] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
+
+  const [name, setName] = useState(me.name)
+  const saveName = () => setName(setUserName(name))
 
   // Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z, except while typing in a card.
   useEffect(() => {
@@ -58,8 +61,18 @@ export default function App () {
             {offline ? 'Go online' : 'Simulate offline'}
           </button>
           <StatusPill status={offline ? 'disconnected' : status} />
+          <form className='name' onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement).blur() }}>
+            <label htmlFor='name'>Your name</label>
+            <input
+              id='name'
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={saveName}
+              maxLength={MAX_NAME}
+              style={{ borderColor: me.color }}
+            />
+          </form>
           <div className='avatars'>
-            <Avatar peer={{ clientId: -1, user: me, editing: null, isMe: true }} />
             {others.map((p) => <Avatar key={p.clientId} peer={p} />)}
           </div>
         </div>
@@ -275,12 +288,8 @@ function StatusPill ({ status }: { status: string }) {
 
 function Avatar ({ peer }: { peer: Peer }) {
   return (
-    <span
-      className={`avatar ${peer.isMe ? 'me' : ''}`}
-      style={{ background: peer.user.color }}
-      title={peer.isMe ? `${peer.user.name} (you)` : peer.user.name}
-    >
-      {peer.user.name.slice(0, 2)}
+    <span className='avatar' style={{ background: peer.user.color }} title={peer.user.name}>
+      {peer.user.name}
     </span>
   )
 }
