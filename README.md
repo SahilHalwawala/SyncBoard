@@ -98,3 +98,8 @@ server/test/              CRDT convergence tests
 - [ ] Deploy (server on Fly.io / AWS, client on Vercel / S3 + CloudFront)
 - [ ] Load test with k6: concurrent users and sync latency
 - [ ] Version history: view and restore snapshots
+
+**Live demo:** https://syncboard-z41y.onrender.com/
+(free hosting, so the first load can take about a minute)
+
+Open it in two windows to see live sync. Try **Simulate offline** in one, edit in both, then reconnect.
