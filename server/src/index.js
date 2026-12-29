@@ -12,6 +12,7 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
 import * as Y from 'yjs'
 import * as syncProtocol from 'y-protocols/sync'
@@ -24,6 +25,14 @@ const HOST = process.env.HOST ?? '0.0.0.0'
 const DATA_DIR = process.env.DATA_DIR ?? path.resolve('data')
 const SAVE_DEBOUNCE_MS = 2000
 const PING_INTERVAL_MS = 30000
+// The built React app (npm run build). In development Vite serves it instead.
+const STATIC_DIR = fileURLToPath(new URL('../../client/dist', import.meta.url))
+const CONTENT_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml'
+}
 
 const MESSAGE_SYNC = 0
 const MESSAGE_AWARENESS = 1
@@ -181,14 +190,28 @@ function onConnection (ws, req) {
   console.log(`[${name}] client connected (${room.conns.size} online)`)
 }
 
+function serveStatic (req, res) {
+  // URL parsing resolves "..", and encoded characters are never decoded,
+  // so a request cannot reach files outside STATIC_DIR.
+  const { pathname } = new URL(`http://localhost${req.url}`)
+  const file = path.join(STATIC_DIR, pathname === '/' ? 'index.html' : pathname)
+  fs.readFile(file, (err, body) => {
+    if (err) {
+      res.writeHead(404)
+      return res.end()
+    }
+    res.writeHead(200, { 'content-type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream' })
+    res.end(body)
+  })
+}
+
 const server = http.createServer((req, res) => {
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json' })
     res.end(JSON.stringify({ ok: true, rooms: rooms.size }))
     return
   }
-  res.writeHead(404)
-  res.end()
+  serveStatic(req, res)
 })
 
 const wss = new WebSocketServer({ server, maxPayload: 5 * 1024 * 1024 })

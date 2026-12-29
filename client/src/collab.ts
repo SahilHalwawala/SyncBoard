@@ -47,7 +47,10 @@ export type Status = 'connected' | 'connecting' | 'disconnected'
 // ---------------------------------------------------------------------------
 // Setup
 
-const SYNC_URL: string = import.meta.env.VITE_SYNC_URL ?? 'ws://localhost:1234'
+// In production the sync server also serves this page, so reuse its address.
+const SYNC_URL: string = import.meta.env.VITE_SYNC_URL ?? (import.meta.env.DEV
+  ? 'ws://localhost:1234'
+  : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`)
 
 export const room =
   window.location.hash.slice(1).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'demo'
